@@ -1,0 +1,38 @@
+{
+  "name": "nominal",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Prénoms en France depuis 1900 — data viz FR/EN à partir du fichier des prénoms de l'INSEE.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "coverage": "vitest run --coverage",
+    "prepare-data": "tsx scripts/prepare-data/main.ts",
+    "make-og": "tsx scripts/make-og.ts"
+  },
+  "dependencies": {
+    "d3-scale": "^4.0.3",
+    "d3-shape": "^3.2.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "fflate": "^0.8.3",
+    "jsdom": "^31.0.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
