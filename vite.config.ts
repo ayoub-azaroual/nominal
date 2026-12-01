@@ -12,8 +12,11 @@ function siteUrl(url: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // On Vercel, fall back to the project's production domain so previews work even without VITE_SITE_URL.
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const site = env.VITE_SITE_URL ?? (vercelHost ? `https://${vercelHost}` : '');
   return {
-    plugins: [siteUrl(env.VITE_SITE_URL ?? '')],
+    plugins: [siteUrl(site)],
     test: {
       include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
       environment: 'node',

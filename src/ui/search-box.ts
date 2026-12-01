@@ -15,6 +15,8 @@ export function createSearchBox(opts: SearchBoxOptions): { close: () => void } {
   const { input, listbox } = opts;
   let items: NameEntry[] = [];
   let active = -1;
+  /** Bumped on every close, so suggestions that arrive after the list was closed are dropped. */
+  let generation = 0;
 
   const setActive = (index: number): void => {
     active = index;
@@ -25,6 +27,7 @@ export function createSearchBox(opts: SearchBoxOptions): { close: () => void } {
   };
 
   const close = (): void => {
+    generation += 1;
     items = [];
     listbox.replaceChildren();
     listbox.hidden = true;
@@ -57,8 +60,9 @@ export function createSearchBox(opts: SearchBoxOptions): { close: () => void } {
   };
 
   input.addEventListener('input', async () => {
+    const asked = generation;
     const result = await opts.getSuggestions(input.value);
-    if (result !== null) open(result);
+    if (result !== null && asked === generation) open(result);
   });
 
   input.addEventListener('keydown', (e) => {

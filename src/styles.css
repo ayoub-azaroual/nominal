@@ -239,6 +239,7 @@ body {
   touch-action: pan-y;
 }
 
+/* The chart is drawn at its real pixel width (see app.ts), so these sizes are real pixels. */
 .chart .tick {
   font-size: 11px;
   fill: #9a9aa3;

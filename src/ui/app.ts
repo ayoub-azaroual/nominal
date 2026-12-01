@@ -5,7 +5,7 @@ import { pickHeadline } from '../lib/headline';
 import { normalizeKey, shardId } from '../lib/normalize';
 import { resolveName, suggest } from '../lib/search';
 import { hasBothSexes, headlineFigures, toSeries } from '../lib/stats';
-import type { ChartMode, Lang, NameEntry, SourceMeta } from '../lib/types';
+import type { ChartMode, Lang, NameEntry, Shard, SourceMeta } from '../lib/types';
 import { buildSearch, readUrlState } from '../lib/url-state';
 import { trackEvent } from '../analytics';
 import { cardFileName, exportCard, shareCard, type CardInput } from './card';
@@ -78,6 +78,13 @@ function applyStaticText(root: HTMLElement, lang: Lang): void {
   });
 }
 
+const DEFAULT_CHART_WIDTH = 600;
+
+/** The chart is drawn at its real width so its text keeps a readable size on phones. */
+function chartWidth(svg: SVGSVGElement): number {
+  return svg.clientWidth || DEFAULT_CHART_WIDTH;
+}
+
 function renderStory(refs: Refs, state: ViewState, meta: SourceMeta, entry: NameEntry): void {
   const { lang, mode } = state;
   const series = toSeries(entry, meta);
@@ -100,6 +107,7 @@ function renderStory(refs: Refs, state: ViewState, meta: SourceMeta, entry: Name
     showM: (entry.M?.length ?? 0) > 0,
     labels: { F: t(lang, 'sex.F'), M: t(lang, 'sex.M'), total: t(lang, 'chart.total') },
     formatNumber: fmt,
+    width: chartWidth(refs.chart),
   });
   document.title = `${entry.name} — Nominal`;
 }
@@ -115,7 +123,8 @@ function cardInput(entry: NameEntry, lang: Lang, mode: ChartMode, meta: SourceMe
     mode,
     showF: (entry.F?.length ?? 0) > 0,
     showM: (entry.M?.length ?? 0) > 0,
-    footer: `${meta.firstYear} — ${meta.lastYear} · ${t(lang, 'source')}`,
+    // The site address on the image, so a card shared without its text still leads back here.
+    footer: `${meta.firstYear} — ${meta.lastYear} · ${t(lang, 'source')} · ${location.host}`,
     formatNumber: (n) => formatNumber(lang, n),
   };
 }
@@ -176,12 +185,15 @@ export function startApp(root: HTMLElement): void {
     input: refs.input,
     listbox: refs.listbox,
     getSuggestions: async (q) => {
-      const key = normalizeKey(q);
-      if (key.length < 2) return [];
-      try {
+      // Every keystroke takes a ticket, even when it needs no data, so a slow older answer can never win.
+      const loadShard = async (): Promise<Shard> => {
+        const key = normalizeKey(q);
+        if (key.length < 2) return [];
         meta ??= await client.loadMeta(SOURCE_ID);
-        if (!meta.shards.includes(shardId(key))) return [];
-        const shard = await latestSuggestions(client.loadShard(SOURCE_ID, shardId(key)));
+        return meta.shards.includes(shardId(key)) ? client.loadShard(SOURCE_ID, shardId(key)) : [];
+      };
+      try {
+        const shard = await latestSuggestions(loadShard());
         return shard === STALE ? null : suggest(shard, q);
       } catch {
         return [];
@@ -189,7 +201,10 @@ export function startApp(root: HTMLElement): void {
     },
     onPick: (entry) => {
       history.pushState(null, '', buildSearch({ name: entry.name, lang: state.lang }));
-      setState({ entry, mode: 'split', message: null });
+      // Goes through the same guard as URL loads, so an older pending load cannot replace this pick.
+      void latestName(Promise.resolve(entry)).then((picked) => {
+        if (picked !== STALE && picked) setState({ entry: picked, mode: 'split', message: null });
+      });
     },
     onSubmit: (q) => {
       history.pushState(null, '', buildSearch({ name: q.trim(), lang: state.lang }));
@@ -206,7 +221,8 @@ export function startApp(root: HTMLElement): void {
     refs.share.disabled = true;
     try {
       const blob = await exportCard(cardInput(entry, lang, mode, meta));
-      await shareCard(blob, cardFileName(entry.name), t(lang, 'share.text', { name: entry.name }));
+      const link = `${location.origin}${location.pathname}${buildSearch({ name: entry.name, lang })}`;
+      await shareCard(blob, cardFileName(entry.name), `${t(lang, 'share.text', { name: entry.name })} ${link}`);
     } finally {
       refs.share.disabled = false;
     }
@@ -225,6 +241,14 @@ export function startApp(root: HTMLElement): void {
     if (url.lang) state = { ...state, lang: url.lang };
     void showName(nameFromUrl());
   });
+
+  let lastWidth = chartWidth(refs.chart);
+  new ResizeObserver(() => {
+    const width = chartWidth(refs.chart);
+    if (Math.abs(width - lastWidth) < 8) return;
+    lastWidth = width;
+    render(refs, state, meta);
+  }).observe(refs.chart);
 
   render(refs, state, meta);
   void showName(nameFromUrl());

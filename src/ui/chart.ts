@@ -11,6 +11,8 @@ export interface ChartInput {
   showM: boolean;
   labels: { F: string; M: string; total: string };
   formatNumber: (n: number) => string;
+  /** Rendered width in CSS pixels. The chart is drawn at that size so its text keeps its real size on phones. */
+  width?: number;
 }
 
 type Key = Sex | 'total';
@@ -19,12 +21,44 @@ interface Layer {
   values: number[];
 }
 
-const W = 600;
-const H = 260;
-const M = { top: 18, right: 14, bottom: 26, left: 46 };
+interface Frame {
+  W: number;
+  H: number;
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+interface Ctx {
+  svg: SVGSVGElement;
+  input: ChartInput;
+  layers: Layer[];
+  frame: Frame;
+  x: ScaleLinear<number, number>;
+  y: ScaleLinear<number, number>;
+}
+
+const DEFAULT_WIDTH = 600;
+const MIN_WIDTH = 280;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const AXIS_COLOR = '#9a9aa3';
 const GRID_COLOR = '#ececf0';
+/** Series label font size in px (kept in sync with styles.css). */
+const LABEL_SIZE = 13;
+const LABEL_GAP = 8;
+
+/** Wide screens get a 600×260 chart; narrow ones a taller ratio so the curves keep some height. */
+function frameFor(width: number): Frame {
+  const W = Math.max(MIN_WIDTH, Math.round(width));
+  const H = W >= 560 ? 260 : Math.max(220, Math.round(W * 0.72));
+  return { W, H, top: 22, right: 14, bottom: 26, left: 46 };
+}
+
+/** Bold system-ui averages ~0.62 em per character; enough to keep labels inside the chart. */
+function estimateLabelWidth(text: string): number {
+  return text.length * LABEL_SIZE * 0.62;
+}
 
 function el<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -51,23 +85,23 @@ function layersFor(input: ChartInput): Layer[] {
     .map((key) => ({ key, values: series[key] }));
 }
 
-function drawAxes(svg: SVGSVGElement, input: ChartInput, x: ScaleLinear<number, number>, y: ScaleLinear<number, number>): void {
+function drawAxes({ svg, input, frame, x, y }: Ctx): void {
   const { years } = input.series;
   const first = years[0] ?? 0;
   const last = years[years.length - 1] ?? 0;
   for (const tick of y.ticks(4).filter((v) => v > 0)) {
-    svg.append(el('line', { x1: M.left, x2: W - M.right, y1: y(tick), y2: y(tick), stroke: GRID_COLOR }));
-    svg.append(el('text', { x: M.left - 6, y: y(tick) + 4, 'text-anchor': 'end', class: 'tick' }, input.formatNumber(tick)));
+    svg.append(el('line', { x1: frame.left, x2: frame.W - frame.right, y1: y(tick), y2: y(tick), stroke: GRID_COLOR }));
+    svg.append(el('text', { x: frame.left - 6, y: y(tick) + 4, 'text-anchor': 'end', class: 'tick' }, input.formatNumber(tick)));
   }
-  svg.append(el('line', { x1: M.left, x2: W - M.right, y1: y(0), y2: y(0), stroke: AXIS_COLOR }));
+  svg.append(el('line', { x1: frame.left, x2: frame.W - frame.right, y1: y(0), y2: y(0), stroke: AXIS_COLOR }));
   const middle = Math.round((first + last) / 2 / 10) * 10;
   const yearTicks: Array<[number, string]> = [[first, 'start'], [middle, 'middle'], [last, 'end']];
   for (const [year, anchor] of yearTicks) {
-    svg.append(el('text', { x: x(year), y: H - 6, 'text-anchor': anchor, class: 'tick' }, String(year)));
+    svg.append(el('text', { x: x(year), y: frame.H - 6, 'text-anchor': anchor, class: 'tick' }, String(year)));
   }
 }
 
-function drawLayers(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x: ScaleLinear<number, number>, y: ScaleLinear<number, number>): void {
+function drawLayers({ svg, input, layers, x, y }: Ctx): void {
   const { years } = input.series;
   const main = input.mode === 'total' ? 'total' : dominantSex(input.series);
   const gradientId = 'chart-fill';
@@ -100,57 +134,70 @@ function drawLayers(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x: S
   }
 }
 
-function drawLabels(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x: ScaleLinear<number, number>, y: ScaleLinear<number, number>): void {
-  const placed: Array<{ x: number; rightSide: boolean }> = [];
+function drawLabels({ svg, input, layers, frame, x, y }: Ctx): void {
+  const placed: Array<{ x: number; y: number; rightSide: boolean }> = [];
   for (const layer of [...layers].reverse()) {
     const top = peak(input.series.years, layer.values);
     const px = x(top.year);
-    const py = Math.max(y(top.count) - 10, M.top);
-    const neighbour = placed.find((p) => Math.abs(p.x - px) < 120);
-    // Close peaks: put this label on the other side of its peak so the two never overlap.
-    const rightSide = neighbour ? !neighbour.rightSide : px > W * 0.7;
-    placed.push({ x: px, rightSide });
-    svg.append(
-      el(
-        'text',
-        {
-          x: px + (rightSide ? -8 : 8),
-          y: py,
-          'text-anchor': rightSide ? 'end' : 'start',
-          fill: COLORS[layer.key],
-          class: 'series-label',
-        },
-        input.labels[layer.key],
-      ),
-    );
+    const text = input.labels[layer.key];
+    const width = estimateLabelWidth(text);
+    const fitsRight = px + LABEL_GAP + width <= frame.W;
+    const fitsLeft = px - LABEL_GAP - width >= 0;
+    const neighbour = placed.find((p) => Math.abs(p.x - px) < width + 2 * LABEL_GAP);
+    // Prefer the side away from a close neighbour, then any side with room.
+    const preferRight = neighbour ? !neighbour.rightSide : px <= frame.W * 0.7;
+    const rightSide = preferRight ? fitsRight || !fitsLeft : !fitsLeft && fitsRight;
+    // Same side as a close neighbour at about the same height: stack under its label instead of overlapping.
+    const baseY = Math.max(y(top.count) - 10, frame.top + 2);
+    const lineHeight = LABEL_SIZE * 1.3;
+    const collides =
+      neighbour !== undefined && neighbour.rightSide === rightSide && Math.abs(neighbour.y - baseY) < lineHeight;
+    const py = collides ? neighbour.y + lineHeight : baseY;
+    placed.push({ x: px, y: py, rightSide });
+    const attrs = {
+      x: px + (rightSide ? LABEL_GAP : -LABEL_GAP),
+      y: py,
+      'text-anchor': rightSide ? 'start' : 'end',
+      fill: COLORS[layer.key],
+      class: 'series-label',
+    };
+    svg.append(el('text', attrs, text));
   }
 }
 
-function attachTooltip(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x: ScaleLinear<number, number>, y: ScaleLinear<number, number>): void {
+function attachTooltip({ svg, input, layers, frame, x, y }: Ctx): void {
   const { years } = input.series;
+  const narrow = frame.W < 500;
   const group = el('g', { class: 'tooltip', visibility: 'hidden' });
-  const guide = el('line', { y1: M.top, y2: y(0), stroke: AXIS_COLOR, 'stroke-dasharray': '3 4' });
-  const label = el('text', { y: M.top - 4, class: 'tooltip-text' });
+  const guide = el('line', { y1: frame.top, y2: y(0), stroke: AXIS_COLOR, 'stroke-dasharray': '3 4' });
+  const label = el('text', { y: frame.top - 8, class: 'tooltip-text' });
   group.append(guide, label);
-  const overlay = el('rect', { x: M.left, y: M.top, width: W - M.left - M.right, height: y(0) - M.top, fill: 'transparent' });
+  const overlay = el('rect', {
+    x: frame.left,
+    y: frame.top,
+    width: frame.W - frame.left - frame.right,
+    height: y(0) - frame.top,
+    fill: 'transparent',
+  });
   svg.append(group, overlay);
 
+  const order: Key[] = ['F', 'M', 'total'];
   const show = (clientX: number): void => {
     const box = svg.getBoundingClientRect();
     if (box.width === 0) return;
-    const year = Math.round(x.invert(((clientX - box.left) / box.width) * W));
+    const year = Math.round(x.invert(((clientX - box.left) / box.width) * frame.W));
     const i = Math.min(Math.max(year - (years[0] ?? 0), 0), years.length - 1);
     const at = years[i] ?? 0;
-    const order: Key[] = ['F', 'M', 'total'];
     const parts = [...layers]
       .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
       .map((l) => `${input.labels[l.key]} ${input.formatNumber(l.values[i] ?? 0)}`);
     guide.setAttribute('x1', String(x(at)));
     guide.setAttribute('x2', String(x(at)));
     label.textContent = `${at} · ${parts.join(' · ')}`;
-    const rightSide = x(at) > W / 2;
-    label.setAttribute('x', String(x(at) + (rightSide ? -6 : 6)));
-    label.setAttribute('text-anchor', rightSide ? 'end' : 'start');
+    // On narrow screens the text is about as wide as the chart: centre it rather than following the cursor.
+    const rightSide = x(at) > frame.W / 2;
+    label.setAttribute('x', String(narrow ? frame.W / 2 : x(at) + (rightSide ? -6 : 6)));
+    label.setAttribute('text-anchor', narrow ? 'middle' : rightSide ? 'end' : 'start');
     group.setAttribute('visibility', 'visible');
   };
   overlay.addEventListener('pointermove', (e) => show(e.clientX));
@@ -160,18 +207,20 @@ function attachTooltip(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x
 
 /** Draws the births chart into the SVG, replacing whatever was there. */
 export function renderChart(svg: SVGSVGElement, input: ChartInput): void {
+  const frame = frameFor(input.width ?? DEFAULT_WIDTH);
   svg.replaceChildren();
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('viewBox', `0 0 ${frame.W} ${frame.H}`);
   svg.setAttribute('role', 'img');
 
   const { years } = input.series;
   const layers = layersFor(input);
   const max = Math.max(1, ...layers.flatMap((l) => l.values));
-  const x = scaleLinear().domain([years[0] ?? 0, years[years.length - 1] ?? 1]).range([M.left, W - M.right]);
-  const y = scaleLinear().domain([0, max]).nice(4).range([H - M.bottom, M.top]);
+  const x = scaleLinear().domain([years[0] ?? 0, years[years.length - 1] ?? 1]).range([frame.left, frame.W - frame.right]);
+  const y = scaleLinear().domain([0, max]).nice(4).range([frame.H - frame.bottom, frame.top]);
+  const ctx: Ctx = { svg, input, layers, frame, x, y };
 
-  drawAxes(svg, input, x, y);
-  drawLayers(svg, layers, input, x, y);
-  drawLabels(svg, layers, input, x, y);
-  attachTooltip(svg, layers, input, x, y);
+  drawAxes(ctx);
+  drawLayers(ctx);
+  drawLabels(ctx);
+  attachTooltip(ctx);
 }

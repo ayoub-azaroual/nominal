@@ -148,6 +148,54 @@ test('on a touch device that can share files, the card goes to the native share 
     .toEqual([{ name: 'nominal-jean-pierre.png', text: expect.stringContaining('Jean-Pierre') }]);
 });
 
+test('a slow earlier load never replaces a name picked meanwhile', async ({ page }) => {
+  await page.route('**/data/insee-fr/ca.json', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto('/?prenom=camille&lang=fr');
+  await pick(page, 'anth', 'Anthony');
+  await expect(page.getByTestId('name')).toHaveText('Anthony');
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId('name')).toHaveText('Anthony');
+});
+
+test('clearing the box closes the suggestions even if a slow answer arrives later', async ({ page }) => {
+  await page.goto('/?prenom=camille&lang=fr');
+  await page.route('**/data/insee-fr/ma.json', async (route) => {
+    await new Promise((r) => setTimeout(r, 1000));
+    await route.continue();
+  });
+  await searchBox(page).fill('ma');
+  await searchBox(page).fill('');
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('listbox')).toBeHidden();
+});
+
+test('chart text stays readable on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phone-sized check');
+  await page.goto('/?prenom=camille&lang=fr');
+  const label = await page.locator('svg.chart text.series-label').first().boundingBox();
+  const tick = await page.locator('svg.chart text.tick').first().boundingBox();
+  expect(label?.height ?? 0).toBeGreaterThanOrEqual(13);
+  expect(tick?.height ?? 0).toBeGreaterThanOrEqual(11);
+});
+
+test('the shared text links back to the name', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'native sharing is for touch devices');
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    Object.assign(window, { __shareTexts: calls });
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async (data: { text: string }) => { calls.push(data.text); } });
+  });
+  await page.goto('/?prenom=camille&lang=fr');
+  await page.getByRole('button', { name: 'Partager la carte' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __shareTexts: string[] }).__shareTexts[0] ?? ''))
+    .toMatch(/https?:\/\/[^ ]+\?prenom=camille/);
+});
+
 test('hovering the chart shows the year and the counts', async ({ page }) => {
   await page.goto('/?prenom=camille&lang=fr');
   await page.locator('svg.chart').hover();

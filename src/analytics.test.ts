@@ -22,6 +22,12 @@ describe('analytics', () => {
     expect(script?.src).toBe('https://gc.zgo.at/count.js');
   });
 
+  it('counts the page path only, never the first name in the query string', () => {
+    initAnalytics('nominal');
+    const settings = JSON.parse(document.querySelector('script')?.dataset.goatcounterSettings ?? '{}') as { path?: string };
+    expect(settings.path).toBe(location.pathname);
+  });
+
   it('refuses a code that is not a plain subdomain', () => {
     initAnalytics('evil.com/x?');
     expect(document.querySelectorAll('script')).toHaveLength(0);

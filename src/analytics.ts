@@ -15,6 +15,8 @@ export function initAnalytics(code: string | undefined): void {
   script.async = true;
   script.src = 'https://gc.zgo.at/count.js';
   script.dataset.goatcounter = `https://${code}.goatcounter.com/count`;
+  // GoatCounter counts pathname + query by default; the query holds the first name, which is not ours to collect.
+  script.dataset.goatcounterSettings = JSON.stringify({ path: location.pathname });
   document.head.append(script);
 }
 

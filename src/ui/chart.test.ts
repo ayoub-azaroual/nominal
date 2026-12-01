@@ -80,6 +80,51 @@ describe('renderChart', () => {
     expect(new Set(anchors).size).toBe(2);
   });
 
+  it('keeps both labels inside the chart when the peaks sit at an edge (Marie-like, Dylan-like)', () => {
+    const inside = (): void => {
+      for (const label of svg.querySelectorAll('text.series-label')) {
+        const x = Number(label.getAttribute('x'));
+        const width = (label.textContent ?? '').length * 13 * 0.62;
+        const left = label.getAttribute('text-anchor') === 'end' ? x - width : x;
+        expect(left).toBeGreaterThanOrEqual(0);
+        expect(left + width).toBeLessThanOrEqual(600);
+      }
+    };
+    draw({ name: 'Marie', F: [[1900, 50000]], M: [[1901, 300]] });
+    inside();
+    draw({ name: 'Dylan', F: [[2024, 100]], M: [[2025, 3000]] });
+    inside();
+  });
+
+  it('keeps each label next to its own curve when the peaks are at very different heights', () => {
+    draw({ name: 'Marie', F: [[1900, 50000]], M: [[1901, 1500]] });
+    const yOf = (sex: string): number =>
+      Number([...svg.querySelectorAll('text.series-label')].find((t) => t.getAttribute('fill') === (sex === 'F' ? '#e8558f' : '#4a8cf0'))?.getAttribute('y'));
+    expect(yOf('M') - yOf('F')).toBeGreaterThan(100);
+  });
+
+  it('draws at the real width on a phone, taller, with labels inside', () => {
+    renderChart(svg, {
+      series: toSeries({ name: 'Marie', F: [[1900, 50000]], M: [[1901, 300]] }, RANGE),
+      mode: 'split',
+      showF: true,
+      showM: true,
+      labels: LABELS,
+      formatNumber: String,
+      width: 324,
+    });
+    const [, , w, h] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+    expect(w).toBe(324);
+    expect(h).toBeGreaterThanOrEqual(220);
+    for (const label of svg.querySelectorAll('text.series-label')) {
+      const x = Number(label.getAttribute('x'));
+      const width = (label.textContent ?? '').length * 13 * 0.62;
+      const left = label.getAttribute('text-anchor') === 'end' ? x - width : x;
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(left + width).toBeLessThanOrEqual(324);
+    }
+  });
+
   it('describes itself for screen readers', () => {
     draw(CAMILLE);
     expect(svg.getAttribute('role')).toBe('img');
