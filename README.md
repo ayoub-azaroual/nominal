@@ -68,7 +68,7 @@ pnpm make-og         # regenerates public/og-image.png from scripts/og.html
 | Variable | Purpose |
 |---|---|
 | `VITE_SITE_URL` | Absolute site URL, used in the social preview tags (Twitter needs absolute image URLs) |
-| `VITE_GOATCOUNTER_CODE` | [GoatCounter](https://www.goatcounter.com/) site code. Cookie-free visit counting plus a `share-card` event. Off when unset |
+| `VITE_GOATCOUNTER_CODE` | [GoatCounter](https://www.goatcounter.com/) site code. Cookie-free visit counting plus a `share-card` event, sent as a pixel with the path only (the first name in the query string is never sent). Off when unset |
 
 ## Adding another country
 
