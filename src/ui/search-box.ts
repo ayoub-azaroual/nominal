@@ -85,6 +85,17 @@ export function createSearchBox(opts: SearchBoxOptions): { close: () => void } {
     }
   });
 
-  input.addEventListener('blur', close);
+  // Never close on blur: iOS Safari moves focus away on a tap even when pointerdown is prevented,
+  // then clicks whatever is under the finger (WebKit bug 312692). Closing on blur removed the
+  // tapped suggestion before its click. Close on an interaction outside the search box instead.
+  const container = input.parentElement ?? input;
+  const isOutside = (target: EventTarget | null): boolean => !(target instanceof Node && container.contains(target));
+  document.addEventListener('pointerdown', (e) => {
+    if (!listbox.hidden && isOutside(e.target)) close();
+  });
+  input.addEventListener('focusout', (e) => {
+    // Keyboard navigation to another control (Tab). On a tap, relatedTarget is null: the pointerdown rule decides.
+    if (e.relatedTarget !== null && isOutside(e.relatedTarget)) close();
+  });
   return { close };
 }
