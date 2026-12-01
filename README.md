@@ -3,7 +3,7 @@
 **Type a first name, see its story in France since 1900.**
 A one-page data visualisation of births per first name, built from the INSEE names file, in French and English.
 
-<!-- Live link: add once deployed -->
+**Live: [nominal.fyi](https://nominal.fyi)**. Try [Camille](https://nominal.fyi/?prenom=camille&lang=en) or [Dominique](https://nominal.fyi/?prenom=dominique&lang=en).
 
 ![Nominal page for the name Camille](docs/images/page.png)
 
