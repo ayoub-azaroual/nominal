@@ -16,3 +16,4 @@ data-raw/
 .env.*
 test-results/
 playwright-report/
+.vercel
