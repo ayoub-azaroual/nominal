@@ -140,7 +140,10 @@ function attachTooltip(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x
     const year = Math.round(x.invert(((clientX - box.left) / box.width) * W));
     const i = Math.min(Math.max(year - (years[0] ?? 0), 0), years.length - 1);
     const at = years[i] ?? 0;
-    const parts = layers.map((l) => `${input.labels[l.key]} ${input.formatNumber(l.values[i] ?? 0)}`);
+    const order: Key[] = ['F', 'M', 'total'];
+    const parts = [...layers]
+      .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
+      .map((l) => `${input.labels[l.key]} ${input.formatNumber(l.values[i] ?? 0)}`);
     guide.setAttribute('x1', String(x(at)));
     guide.setAttribute('x2', String(x(at)));
     label.textContent = `${at} · ${parts.join(' · ')}`;
