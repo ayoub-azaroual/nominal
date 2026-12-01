@@ -44,6 +44,39 @@ test('suggestions work with the keyboard', async ({ page }) => {
   await expect(page.getByTestId('name')).toHaveText('Jean-Pierre');
 });
 
+test('tapping a suggestion works even when iOS blurs the input before the click', async ({ page }) => {
+  // iOS Safari ignores preventDefault() when moving focus: a tap blurs the input, then clicks
+  // whatever is under the finger at that moment (WebKit bug 312692). Replay that exact order.
+  await page.goto('/?prenom=camille&lang=fr');
+  await searchBox(page).fill('anth');
+  const option = page.getByRole('option', { name: 'Anthony', exact: true });
+  await option.waitFor();
+  await option.evaluate((li) => {
+    const box = li.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    li.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerType: 'touch' }));
+    (document.activeElement as HTMLElement | null)?.blur();
+    (document.elementFromPoint(x, y) as HTMLElement | null)?.click();
+  });
+  await expect(page.getByTestId('name')).toHaveText('Anthony');
+  await expect(searchBox(page)).toHaveValue('Anthony');
+  await expect(page).toHaveURL(/prenom=anthony/);
+});
+
+test('the suggestions close when tapping outside the search box or tabbing away', async ({ page }) => {
+  await page.goto('/?prenom=camille&lang=fr');
+  await searchBox(page).fill('anth');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.locator('.tagline').click();
+  await expect(page.getByRole('listbox')).toBeHidden();
+
+  await searchBox(page).fill('pau');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await searchBox(page).press('Tab');
+  await expect(page.getByRole('listbox')).toBeHidden();
+});
+
 test('the Total toggle merges the lines, and a new name goes back to two lines', async ({ page }) => {
   await page.goto('/?prenom=camille&lang=fr');
   await totalToggle(page).click();
