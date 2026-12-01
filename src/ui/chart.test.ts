@@ -73,6 +73,13 @@ describe('renderChart', () => {
     expect(svg.querySelectorAll('*').length).toBe(count);
   });
 
+  it('puts the two labels on opposite sides when the peaks are close (Dominique-like)', () => {
+    draw({ name: 'Dominique', F: [[1956, 10000]], M: [[1958, 12000]] });
+    const anchors = [...svg.querySelectorAll('text.series-label')].map((t) => t.getAttribute('text-anchor'));
+    expect(anchors).toHaveLength(2);
+    expect(new Set(anchors).size).toBe(2);
+  });
+
   it('describes itself for screen readers', () => {
     draw(CAMILLE);
     expect(svg.getAttribute('role')).toBe('img');

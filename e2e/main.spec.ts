@@ -112,6 +112,42 @@ test('the back button returns to the previous name', async ({ page }) => {
   await expect(page.getByTestId('name')).toHaveText('Camille');
 });
 
+function pngSize(bytes: Buffer): { width: number; height: number } {
+  // PNG signature (8 bytes), IHDR length + type (8 bytes), then width and height as big-endian uint32.
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+test('the share button downloads a 1200×675 card when the native share sheet is not used', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
+  await page.goto('/?prenom=camille&lang=fr');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Partager la carte' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('nominal-camille.png');
+  const path = await download.path();
+  const { readFileSync } = await import('node:fs');
+  expect(pngSize(readFileSync(path))).toEqual({ width: 1200, height: 675 });
+});
+
+test('on a touch device that can share files, the card goes to the native share sheet', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'native sharing is for touch devices');
+  await page.addInitScript(() => {
+    const calls: Array<{ name: string; text: string }> = [];
+    Object.assign(window, { __shareCalls: calls });
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', {
+      value: async (data: { files: File[]; text: string }) => {
+        calls.push({ name: data.files[0]?.name ?? '', text: data.text });
+      },
+    });
+  });
+  await page.goto('/?prenom=jean-pierre&lang=fr');
+  await page.getByRole('button', { name: 'Partager la carte' }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __shareCalls: unknown[] }).__shareCalls))
+    .toEqual([{ name: 'nominal-jean-pierre.png', text: expect.stringContaining('Jean-Pierre') }]);
+});
+
 test('hovering the chart shows the year and the counts', async ({ page }) => {
   await page.goto('/?prenom=camille&lang=fr');
   await page.locator('svg.chart').hover();

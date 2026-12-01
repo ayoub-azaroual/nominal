@@ -101,14 +101,15 @@ function drawLayers(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x: S
 }
 
 function drawLabels(svg: SVGSVGElement, layers: Layer[], input: ChartInput, x: ScaleLinear<number, number>, y: ScaleLinear<number, number>): void {
-  const placed: Array<{ x: number; y: number }> = [];
+  const placed: Array<{ x: number; rightSide: boolean }> = [];
   for (const layer of [...layers].reverse()) {
     const top = peak(input.series.years, layer.values);
     const px = x(top.year);
-    const rightSide = px > W * 0.7;
-    let py = Math.max(y(top.count) - 10, M.top);
-    if (placed.some((p) => Math.abs(p.x - px) < 80 && Math.abs(p.y - py) < 16)) py = Math.min(py + 18, y(0) - 6);
-    placed.push({ x: px, y: py });
+    const py = Math.max(y(top.count) - 10, M.top);
+    const neighbour = placed.find((p) => Math.abs(p.x - px) < 120);
+    // Close peaks: put this label on the other side of its peak so the two never overlap.
+    const rightSide = neighbour ? !neighbour.rightSide : px > W * 0.7;
+    placed.push({ x: px, rightSide });
     svg.append(
       el(
         'text',

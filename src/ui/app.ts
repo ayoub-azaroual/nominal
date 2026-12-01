@@ -7,6 +7,8 @@ import { resolveName, suggest } from '../lib/search';
 import { hasBothSexes, headlineFigures, toSeries } from '../lib/stats';
 import type { ChartMode, Lang, NameEntry, SourceMeta } from '../lib/types';
 import { buildSearch, readUrlState } from '../lib/url-state';
+import { trackEvent } from '../analytics';
+import { cardFileName, exportCard, shareCard, type CardInput } from './card';
 import { renderChart } from './chart';
 import { createSearchBox } from './search-box';
 
@@ -32,6 +34,7 @@ interface Refs {
   peakYear: HTMLElement;
   peakCount: HTMLElement;
   totalToggle: HTMLButtonElement;
+  share: HTMLButtonElement;
   chart: SVGSVGElement;
   message: HTMLElement;
 }
@@ -53,6 +56,7 @@ function findRefs(root: HTMLElement): Refs {
     peakYear: query(root, '[data-testid="peak-year"]'),
     peakCount: query(root, '[data-testid="peak-count"]'),
     totalToggle: query(root, '[data-testid="total-toggle"]'),
+    share: query(root, '[data-testid="share"]'),
     chart: query(root, 'svg.chart'),
     message: query(root, '[data-testid="message"]'),
   };
@@ -98,6 +102,22 @@ function renderStory(refs: Refs, state: ViewState, meta: SourceMeta, entry: Name
     formatNumber: fmt,
   });
   document.title = `${entry.name} — Nominal`;
+}
+
+function cardInput(entry: NameEntry, lang: Lang, mode: ChartMode, meta: SourceMeta): CardInput {
+  const series = toSeries(entry, meta);
+  return {
+    name: entry.name,
+    headline: headlineText(lang, entry.name, pickHeadline(series, mode)),
+    figures: headlineFigures(series, mode),
+    figureLabels: { year: t(lang, 'figures.year'), count: t(lang, 'figures.count') },
+    series,
+    mode,
+    showF: (entry.F?.length ?? 0) > 0,
+    showM: (entry.M?.length ?? 0) > 0,
+    footer: `${meta.firstYear} — ${meta.lastYear} · ${t(lang, 'source')}`,
+    formatNumber: (n) => formatNumber(lang, n),
+  };
 }
 
 function render(refs: Refs, state: ViewState, meta: SourceMeta | null): void {
@@ -178,6 +198,19 @@ export function startApp(root: HTMLElement): void {
   });
 
   refs.totalToggle.addEventListener('click', () => setState({ mode: state.mode === 'total' ? 'split' : 'total' }));
+
+  refs.share.addEventListener('click', async () => {
+    const { entry, lang, mode } = state;
+    if (!entry || !meta) return;
+    trackEvent('share-card');
+    refs.share.disabled = true;
+    try {
+      const blob = await exportCard(cardInput(entry, lang, mode, meta));
+      await shareCard(blob, cardFileName(entry.name), t(lang, 'share.text', { name: entry.name }));
+    } finally {
+      refs.share.disabled = false;
+    }
+  });
 
   root.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((button) => {
     button.addEventListener('click', () => {
