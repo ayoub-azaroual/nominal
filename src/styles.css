@@ -1,0 +1,281 @@
+:root {
+  --ink: #16161d;
+  --muted: #7a7a85;
+  --soft: #f2f2f5;
+  --line: #ececf0;
+  --girls: #e8558f;
+  --boys: #4a8cf0;
+  --radius: 14px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 18px 40px;
+}
+
+/* Header */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.dot {
+  color: var(--girls);
+}
+
+.lang {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--soft);
+  border-radius: 999px;
+}
+
+.lang button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.lang button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.tagline {
+  margin: 6px 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Search */
+.search {
+  position: relative;
+}
+
+.search input {
+  width: 100%;
+  border: 2px solid transparent;
+  background: var(--soft);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+
+.search input:focus-visible {
+  border-color: var(--ink);
+  background: #fff;
+}
+
+[role='listbox'] {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  margin: 6px 0 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.08);
+}
+
+[role='option'] {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[role='option'][aria-selected='true'],
+[role='option']:hover {
+  background: var(--soft);
+}
+
+/* Result */
+.result {
+  margin-top: 24px;
+  min-height: 360px;
+}
+
+.name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.headline {
+  margin: 6px 0 16px;
+  font-size: clamp(21px, 5vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.figures {
+  display: flex;
+  gap: 28px;
+}
+
+.fig {
+  display: flex;
+  flex-direction: column;
+}
+
+.fig-value {
+  font-size: clamp(32px, 9vw, 42px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.fig-label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-soft {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.btn-soft[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn-dark {
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn:focus-visible,
+.lang button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+  touch-action: pan-y;
+}
+
+/* The chart is drawn at its real pixel width (see app.ts), so these sizes are real pixels. */
+.chart .tick {
+  font-size: 11px;
+  fill: #9a9aa3;
+}
+
+.chart .series-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.chart .tooltip-text {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.message {
+  padding: 18px;
+  background: var(--soft);
+  border-radius: var(--radius);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Notes */
+.notes {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.notes p {
+  margin: 4px 0;
+}
+
+.notes a {
+  color: inherit;
+}

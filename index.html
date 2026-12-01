@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nominal — les prénoms en France depuis 1900</title>
+    <meta name="description" content="Tapez un prénom et voyez combien de bébés l'ont reçu chaque année en France depuis 1900, d'après les données de l'INSEE." />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nominal" />
+    <meta property="og:title" content="Nominal — les prénoms en France depuis 1900" />
+    <meta property="og:description" content="Tapez un prénom et voyez son histoire, année par année, d'après les données de l'INSEE." />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Nominal — les prénoms en France depuis 1900" />
+    <meta name="twitter:description" content="Tapez un prénom et voyez son histoire, année par année, d'après les données de l'INSEE." />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app" class="app">
+      <header class="top">
+        <a class="brand" href="/">nominal<span class="dot">.</span></a>
+        <div class="lang" role="group" data-i18n-aria="lang.label">
+          <button type="button" data-lang="fr">FR</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+      </header>
+      <p class="tagline" data-i18n="app.tagline"></p>
+
+      <div class="search">
+        <label for="q" class="visually-hidden" data-i18n="search.label"></label>
+        <input
+          id="q"
+          type="search"
+          role="combobox"
+          aria-expanded="false"
+          aria-controls="suggestions"
+          aria-autocomplete="list"
+          autocomplete="off"
+          autocapitalize="words"
+          spellcheck="false"
+          enterkeyhint="search"
+          data-i18n-placeholder="search.placeholder"
+        />
+        <ul id="suggestions" role="listbox" hidden data-i18n-aria="search.suggestions"></ul>
+      </div>
+
+      <main class="result" aria-live="polite">
+        <div class="story" data-testid="story" hidden>
+          <h1 class="name" data-testid="name"></h1>
+          <p class="headline" data-testid="headline"></p>
+          <div class="row">
+            <div class="figures">
+              <div class="fig">
+                <span class="fig-value" data-testid="peak-year"></span>
+                <span class="fig-label" data-i18n="figures.year"></span>
+              </div>
+              <div class="fig">
+                <span class="fig-value" data-testid="peak-count"></span>
+                <span class="fig-label" data-i18n="figures.count"></span>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-soft" data-testid="total-toggle" aria-pressed="false" data-i18n="chart.total" hidden></button>
+              <button type="button" class="btn btn-dark" data-testid="share" data-i18n="share.button"></button>
+            </div>
+          </div>
+          <svg class="chart" data-testid="chart"></svg>
+        </div>
+        <p class="message" data-testid="message" role="status" hidden></p>
+      </main>
+
+      <footer class="notes">
+        <p class="note" data-testid="note" data-i18n="note.insee"></p>
+        <p class="source">
+          <a href="https://www.insee.fr/fr/statistiques/8595130" target="_blank" rel="noopener" data-i18n="source.full"></a>
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

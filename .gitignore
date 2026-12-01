@@ -1,0 +1,18 @@
+# Maquettes du brainstorming (locales)
+.superpowers/
+
+# Dépendances et builds
+node_modules/
+dist/
+coverage/
+
+# Données brutes téléchargées (régénérables)
+data-raw/
+
+# Divers
+.DS_Store
+*.log
+.env
+.env.*
+test-results/
+playwright-report/

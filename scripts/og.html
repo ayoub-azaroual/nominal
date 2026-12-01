@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      * { margin: 0; box-sizing: border-box; }
+      body {
+        width: 1200px;
+        height: 630px;
+        background: #fff;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: #16161d;
+        padding: 72px 80px;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+      }
+      .brand { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; }
+      .dot { color: #e8558f; }
+      h1 { margin-top: 28px; font-size: 76px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; max-width: 900px; }
+      .rose { color: #e8558f; }
+      .bleu { color: #4a8cf0; }
+      p { margin-top: 18px; font-size: 26px; color: #6a6a74; font-weight: 500; }
+      svg { position: absolute; left: 0; bottom: 0; width: 1200px; height: 260px; }
+    </style>
+  </head>
+  <body>
+    <div class="brand">nominal<span class="dot">.</span></div>
+    <h1>Votre prénom, <span class="bleu">depuis</span> <span class="rose">1900</span>.</h1>
+    <p>Les naissances par prénom en France · données INSEE</p>
+    <svg viewBox="0 0 1200 260" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#e8558f" stop-opacity="0.28" />
+          <stop offset="1" stop-color="#e8558f" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M0 250 C 300 250, 520 245, 640 200 S 820 30, 900 40 S 1050 170, 1200 190 L 1200 260 L 0 260 Z" fill="url(#g)" />
+      <path d="M0 225 C 200 215, 350 200, 450 150 S 600 120, 700 200 S 950 235, 1200 228" fill="none" stroke="#4a8cf0" stroke-width="8" stroke-linecap="round" />
+      <path d="M0 250 C 300 250, 520 245, 640 200 S 820 30, 900 40 S 1050 170, 1200 190" fill="none" stroke="#e8558f" stroke-width="9" stroke-linecap="round" />
+    </svg>
+  </body>
+</html>
