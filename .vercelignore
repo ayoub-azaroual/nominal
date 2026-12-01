@@ -1,0 +1,7 @@
+# Not needed to build the site
+data-raw/
+.superpowers/
+test-results/
+playwright-report/
+coverage/
+dist/
