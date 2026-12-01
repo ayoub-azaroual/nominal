@@ -1,26 +1,41 @@
-/** Cookie-free audience measurement with GoatCounter. Everything is a no-op without a site code. */
+/**
+ * Cookie-free audience measurement with GoatCounter, sent as a tracking pixel.
+ * GoatCounter's own script always sends the query string (`q`), which holds the first name here,
+ * so we build the request ourselves: path, title, event flag and the referrer's origin, nothing else.
+ * Everything is a no-op without a valid site code.
+ */
 
 type EventName = 'share-card';
 
-interface GoatCounter {
-  count: (vars: { path: string; title: string; event: boolean }) => void;
+const EVENT_TITLES: Readonly<Record<EventName, string>> = { 'share-card': 'Share card' };
+const PAGE_TITLE = 'Nominal';
+const CODE_PATTERN = /^[a-z0-9-]+$/;
+
+let endpoint: string | null = null;
+
+function send(params: Readonly<Record<string, string>>): void {
+  if (!endpoint) return;
+  const query = new URLSearchParams({ ...params, rnd: Math.random().toString(36).slice(2, 8) });
+  new Image().src = `${endpoint}?${query.toString()}`;
 }
 
-const EVENT_TITLES: Readonly<Record<EventName, string>> = { 'share-card': 'Share card' };
-const CODE_PATTERN = /^[a-z0-9-]+$/;
+/** Where the visitor came from, reduced to an origin (no path or query), or nothing for internal navigation. */
+function referrerOrigin(): string | null {
+  try {
+    const origin = new URL(document.referrer).origin;
+    return origin === location.origin ? null : origin;
+  } catch {
+    return null;
+  }
+}
 
 export function initAnalytics(code: string | undefined): void {
   if (!code || !CODE_PATTERN.test(code)) return;
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://gc.zgo.at/count.js';
-  script.dataset.goatcounter = `https://${code}.goatcounter.com/count`;
-  // GoatCounter counts pathname + query by default; the query holds the first name, which is not ours to collect.
-  script.dataset.goatcounterSettings = JSON.stringify({ path: location.pathname });
-  document.head.append(script);
+  endpoint = `https://${code}.goatcounter.com/count`;
+  const referrer = referrerOrigin();
+  send({ p: location.pathname, t: PAGE_TITLE, ...(referrer ? { r: referrer } : {}) });
 }
 
 export function trackEvent(name: EventName): void {
-  const gc = (globalThis as { goatcounter?: GoatCounter }).goatcounter;
-  gc?.count({ path: name, title: EVENT_TITLES[name], event: true });
+  send({ p: name, t: EVENT_TITLES[name], e: 'true' });
 }
