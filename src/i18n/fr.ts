@@ -20,6 +20,7 @@ export const fr = {
   'note.insee':
     "Les années absentes des données de l'INSEE (prénom trop rare cette année-là) sont affichées à 0. Effectifs arrondis à 5 près par l'INSEE.",
   source: 'Source : INSEE',
+  'source.full': 'Source : INSEE, Fichier des prénoms (édition du 16 juillet 2026), Licence Ouverte 2.0',
   'headline.flip': 'Le prénom {name} est passé du {from} au {to} dans les années {decade}.',
   'headline.comeback': 'Le prénom {name} revient à la mode depuis les années {decade}.',
   'headline.recent': 'Le prénom {name} est apparu dans les années {decade}.',

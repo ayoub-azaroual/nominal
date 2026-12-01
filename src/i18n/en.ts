@@ -22,6 +22,7 @@ export const en: Readonly<Record<MessageKey, string>> = {
   'note.insee':
     'Years missing from the INSEE data (name too rare that year) are shown as 0. Counts rounded to the nearest 5 by INSEE.',
   source: 'Source: INSEE',
+  'source.full': 'Source: INSEE, French first names file (16 July 2026 edition), Open Licence 2.0',
   'headline.flip': '{name} went from {from} to {to} in the {decade}s.',
   'headline.comeback': '{name} has been making a comeback since the {decade}s.',
   'headline.recent': '{name} first appeared in the {decade}s.',
